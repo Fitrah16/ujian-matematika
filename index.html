@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Ujian SD - Matematika</title>
+    
+    <!-- Memuat alat pewarna (Tailwind CSS) dari Internet -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Memuat mesin React dari Internet -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-gray-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // ==========================================
+        // IKON-IKON (Menggantikan lucide-react)
+        // ==========================================
+        const Clock = ({className}) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+        const User = ({className}) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>;
+        const AlertCircle = ({className}) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+        const ChevronRight = ({className}) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>;
+        const ChevronLeft = ({className}) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>;
+        const LayoutGrid = ({className}) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>;
+        const CheckCircle = ({className}) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+
+        // ==========================================
+        // KOMPONEN LOGO 
+        // ==========================================
+        const LogoImage = ({ src, alt, className }) => {
+          const [hasError, setHasError] = useState(false);
+
+          if (hasError) {
+            return (
+              <div 
+                className={`flex flex-col items-center justify-center bg-gray-50 border-2 border-dashed border-gray-200 rounded-xl text-[10px] font-bold text-gray-400 p-2 text-center ${className}`}
+                title="Pastikan gambar ada di folder yang sama dengan file html ini"
+              >
+                <span>{alt}</span>
+              </div>
+            );
+          }
+
+          return (
+            <img 
+              src={src} 
+              alt={alt} 
+              className={`object-contain drop-shadow-sm ${className}`}
+              onError={() => setHasError(true)}
+            />
+          );
+        };
+
+        // ==========================================
+        // PENGATURAN APLIKASI
+        // ==========================================
+        const VALID_TOKENS = [
+          'DUMAI001', 'DUMAI002', 'DUMAI003', 'DUMAI004', 'DUMAI005',
+          'DUMAI006', 'DUMAI007', 'DUMAI008', 'DUMAI009', 'DUMAI010',
+          'DUMAI011', 'DUMAI012', 'DUMAI013', 'DUMAI014', 'DUMAI015'
+        ];
+
+        const EXAM_DURATION = 7200; // 120 menit dalam detik
+
+        const GAS_URL = 'https://script.google.com/macros/s/AKfycbzDpTMyxj9IxqfyTr0jtUWnuTG5aE2Y2xwDOXyKV_BJb6Uc2xMK9kC14megOFguQxk/exec';
+
+        // ==========================================
+        // BANK SOAL KELAS 4
+        // ==========================================
+        const BANK_SOAL_KELAS_4 = [
+          {
+            id: '4q1',
+            questionText: 'Luas permukaan sebuah benda yang diukur menggunakan satuan tidak baku berupa uang logam akan memberikan hasil yang berbeda jika dibandingkan dengan satuan . . . .',
+            options: [
+              { id: '4q1-1', text: 'kartu nama', isCorrect: false },
+              { id: '4q1-2', text: 'meter persegi', isCorrect: true },
+              { id: '4q1-3', text: 'jengkal tangan', isCorrect: false },
+              { id: '4q1-4', text: 'langkah kaki', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q2',
+            questionText: 'Perhatikan gambar berikut! Luas daerah pada gambar di atas adalah . . . .',
+            imageNode: (
+              <div className="flex justify-center my-6">
+                <svg viewBox="0 0 120 90" className="w-48 h-auto border-4 border-gray-800 rounded-sm shadow-sm bg-blue-50">
+                  <g stroke="#1f2937" strokeWidth="2" fill="none">
+                    <line x1="0" y1="30" x2="120" y2="30" />
+                    <line x1="0" y1="60" x2="120" y2="60" />
+                    <line x1="30" y1="0" x2="30" y2="90" />
+                    <line x1="60" y1="0" x2="60" y2="90" />
+                    <line x1="90" y1="0" x2="90" y2="90" />
+                  </g>
+                </svg>
+              </div>
+            ),
+            options: [
+              { id: '4q2-1', text: '10 satuan kotak', isCorrect: false },
+              { id: '4q2-2', text: '12 satuan kotak', isCorrect: true },
+              { id: '4q2-3', text: '14 satuan kotak', isCorrect: false },
+              { id: '4q2-4', text: '16 satuan kotak', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q3',
+            questionText: 'Sebuah permukaan meja berbentuk persegi panjang memiliki panjang 5 satuan kotak and lebar 3 satuan kotak. Luas meja tersebut adalah . . . .',
+            options: [
+              { id: '4q3-1', text: '8 satuan kotak', isCorrect: false },
+              { id: '4q3-2', text: '12 satuan kotak', isCorrect: false },
+              { id: '4q3-3', text: '15 satuan kotak', isCorrect: true },
+              { id: '4q3-4', text: '20 satuan kotak', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q4',
+            questionText: 'Satuan baku yang digunakan untuk menyatakan luas sebuah buku tulis adalah . . . .',
+            options: [
+              { id: '4q4-1', text: 'cm', isCorrect: false },
+              { id: '4q4-2', text: 'cm²', isCorrect: true },
+              { id: '4q4-3', text: 'ml', isCorrect: false },
+              { id: '4q4-4', text: 'liter', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q5',
+            questionText: 'Jika luas 1 petak satuan adalah 1 cm², maka luas bangun yang terdiri dari 25 petak satuan adalah . . . .',
+            options: [
+              { id: '4q5-1', text: '5 cm²', isCorrect: false },
+              { id: '4q5-2', text: '25 cm', isCorrect: false },
+              { id: '4q5-3', text: '25 cm²', isCorrect: true },
+              { id: '4q5-4', text: '50 cm²', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q6',
+            questionText: 'Volume air dalam sebuah wadah yang diukur menggunakan gelas plastik disebut pengukuran dengan satuan . . . .',
+            options: [
+              { id: '4q6-1', text: 'baku', isCorrect: false },
+              { id: '4q6-2', text: 'tidak baku', isCorrect: true },
+              { id: '4q6-3', text: 'panjang', isCorrect: false },
+              { id: '4q6-4', text: 'luas', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q7',
+            questionText: 'Perhatikan gambar berikut! Volume botol air tersebut setara dengan . . . .',
+            imageNode: (
+              <div className="flex flex-col md:flex-row justify-center items-center my-6 space-y-4 md:space-y-0 md:space-x-6">
+                <svg viewBox="0 0 40 100" className="w-16 h-32 text-blue-400">
+                  <path d="M15 0 H25 V20 L35 30 V100 H5 V30 L15 20 Z" fill="currentColor" opacity="0.8" stroke="#1e3a8a" strokeWidth="2"/>
+                  <path d="M5 50 H35" stroke="#1e3a8a" strokeWidth="1" strokeDasharray="2"/>
+                </svg>
+                <div className="text-3xl font-black text-gray-400">→</div>
+                <div className="flex space-x-3">
+                  {[1,2,3,4].map(i => (
+                    <svg key={i} viewBox="0 0 30 40" className="w-10 h-16 text-blue-200">
+                      <path d="M0 0 H30 L25 40 H5 Z" fill="currentColor" stroke="#1e3a8a" strokeWidth="2"/>
+                      <path d="M0 5 H30" stroke="#1e3a8a" strokeWidth="1" opacity="0.5"/>
+                    </svg>
+                  ))}
+                </div>
+              </div>
+            ),
+            options: [
+              { id: '4q7-1', text: '2 gelas', isCorrect: false },
+              { id: '4q7-2', text: '3 gelas', isCorrect: false },
+              { id: '4q7-3', text: '4 gelas', isCorrect: true },
+              { id: '4q7-4', text: '5 gelas', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q8',
+            questionText: 'Alat ukur berikut yang digunakan untuk mengukur volume zat cair secara baku adalah . . . .',
+            options: [
+              { id: '4q8-1', text: 'sendok makan', isCorrect: false },
+              { id: '4q8-2', text: 'gayung mandi', isCorrect: false },
+              { id: '4q8-3', text: 'gelas ukur', isCorrect: true },
+              { id: '4q8-4', text: 'ember besar', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q9',
+            questionText: 'Hubungan antara satuan liter (L) dan mililiter (ml) yang benar adalah . . . .',
+            options: [
+              { id: '4q9-1', text: '1 L = 10 ml', isCorrect: false },
+              { id: '4q9-2', text: '1 L = 100 ml', isCorrect: false },
+              { id: '4q9-3', text: '1 L = 1.000 ml', isCorrect: true },
+              { id: '4q9-4', text: '1 L = 10.000 ml', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q10',
+            questionText: 'Ibu membeli susu cair sebanyak 2 liter. Jika diubah ke dalam satuan mililiter, volume susu tersebut menjadi . . . .',
+            options: [
+              { id: '4q10-1', text: '20 ml', isCorrect: false },
+              { id: '4q10-2', text: '200 ml', isCorrect: false },
+              { id: '4q10-3', text: '2.000 ml', isCorrect: true },
+              { id: '4q10-4', text: '20.000 ml', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q11',
+            questionText: 'Helen menuangkan air sebanyak 6.340 ml ke dalam ember. Volume air tersebut jika dinyatakan dalam liter dan mililiter adalah . . . .',
+            options: [
+              { id: '4q11-1', text: '6 liter 34 ml', isCorrect: false },
+              { id: '4q11-2', text: '6 liter 340 ml', isCorrect: true },
+              { id: '4q11-3', text: '63 liter 40 ml', isCorrect: false },
+              { id: '4q11-4', text: '634 liter 0 ml', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q12',
+            questionText: 'Fina memiliki 1.500 ml jus jeruk. Ia meminum jus tersebut sebanyak 700 ml. Sisa jus jeruk Fina sekarang adalah . . . .',
+            options: [
+              { id: '4q12-1', text: '800 ml', isCorrect: true },
+              { id: '4q12-2', text: '900 ml', isCorrect: false },
+              { id: '4q12-3', text: '1.000 ml', isCorrect: false },
+              { id: '4q12-4', text: '1.200 ml', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q13',
+            questionText: 'Volume sebuah kotak kubus yang diisi penuh dengan 27 kubus satuan kecil adalah . . . .',
+            options: [
+              { id: '4q13-1', text: '9 kubus satuan', isCorrect: false },
+              { id: '4q13-2', text: '24 kubus satuan', isCorrect: false },
+              { id: '4q13-3', text: '27 kubus satuan', isCorrect: true },
+              { id: '4q13-4', text: '81 kubus satuan', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q14',
+            questionText: 'Bangun datar yang memiliki tiga buah sisi dan tiga buah sudut disebut . . . .',
+            options: [
+              { id: '4q14-1', text: 'segiempat', isCorrect: false },
+              { id: '4q14-2', text: 'segitiga', isCorrect: true },
+              { id: '4q14-3', text: 'lingkaran', isCorrect: false },
+              { id: '4q14-4', text: 'segilima', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q15',
+            questionText: 'Segitiga yang ketiga sisinya memiliki panjang yang sama disebut segitiga . . . .',
+            options: [
+              { id: '4q15-1', text: 'sama kaki', isCorrect: false },
+              { id: '4q15-2', text: 'siku-siku', isCorrect: false },
+              { id: '4q15-3', text: 'sembarang', isCorrect: false },
+              { id: '4q15-4', text: 'sama sisi', isCorrect: true },
+            ]
+          },
+          {
+            id: '4q16',
+            questionText: 'Perhatikan gambar segitiga berikut! Berdasarkan besar sudutnya, bangun di atas termasuk segitiga . . . .',
+            imageNode: (
+              <div className="flex justify-center my-6">
+                <svg viewBox="0 0 100 100" className="w-32 h-32 drop-shadow-md">
+                  <polygon points="10,90 90,90 10,10" fill="#e0e7ff" stroke="#1e3a8a" strokeWidth="3"/>
+                  <polyline points="10,75 25,75 25,90" fill="none" stroke="#ef4444" strokeWidth="3"/>
+                </svg>
+              </div>
+            ),
+            options: [
+              { id: '4q16-1', text: 'lancip', isCorrect: false },
+              { id: '4q16-2', text: 'tumpul', isCorrect: false },
+              { id: '4q16-3', text: 'siku-siku', isCorrect: true },
+              { id: '4q16-4', text: 'sama sisi', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q17',
+            questionText: 'Segitiga yang salah satu sudutnya lebih besar dari 90 derajat dinamakan segitiga . . . .',
+            options: [
+              { id: '4q17-1', text: 'lancip', isCorrect: false },
+              { id: '4q17-2', text: 'tumpul', isCorrect: true },
+              { id: '4q17-3', text: 'siku-siku', isCorrect: false },
+              { id: '4q17-4', text: 'sama kaki', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q18',
+            questionText: 'Bangun segiempat yang memiliki dua pasang sisi sejajar dan semua sudutnya siku-siku, namun panjang keempat sisinya tidak harus sama adalah . . . .',
+            options: [
+              { id: '4q18-1', text: 'belah ketupat', isCorrect: false },
+              { id: '4q18-2', text: 'trapesium', isCorrect: false },
+              { id: '4q18-3', text: 'persegi panjang', isCorrect: true },
+              { id: '4q18-4', text: 'jajar genjang', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q19',
+            questionText: 'Ciri khas dari bangun persegi yang membedakannya dengan persegi panjang adalah . . . .',
+            options: [
+              { id: '4q19-1', text: 'memiliki empat sudut siku-siku', isCorrect: false },
+              { id: '4q19-2', text: 'memiliki dua pasang sisi sejajar', isCorrect: false },
+              { id: '4q19-3', text: 'keempat sisinya sama panjang', isCorrect: true },
+              { id: '4q19-4', text: 'memiliki dua diagonal yang berpotongan', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q20',
+            questionText: 'Segiempat yang hanya memiliki tepat sepasang sisi sejajar disebut . . . .',
+            options: [
+              { id: '4q20-1', text: 'jajar genjang', isCorrect: false },
+              { id: '4q20-2', text: 'trapesium', isCorrect: true },
+              { id: '4q20-3', text: 'layang-layang', isCorrect: false },
+              { id: '4q20-4', text: 'belah ketupat', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q21',
+            questionText: 'Bangun datar segiempat yang keempat sisinya sama panjang dan sudut-sudutnya bukan siku-siku adalah . . . .',
+            options: [
+              { id: '4q21-1', text: 'persegi', isCorrect: false },
+              { id: '4q21-2', text: 'persegi panjang', isCorrect: false },
+              { id: '4q21-3', text: 'belah ketupat', isCorrect: true },
+              { id: '4q21-4', text: 'trapesium', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q22',
+            questionText: 'Perhatikan gambar berikut! Bangun tersebut memiliki ciri khas yaitu memiliki . . . .',
+            imageNode: (
+              <div className="flex justify-center my-6">
+                <svg viewBox="0 0 100 150" className="w-32 h-48 drop-shadow-md">
+                  <polygon points="50,10 90,50 50,140 10,50" fill="#fce7f3" stroke="#be185d" strokeWidth="3"/>
+                  <line x1="50" y1="10" x2="50" y2="140" stroke="#be185d" strokeWidth="1" strokeDasharray="4"/>
+                  <line x1="10" y1="50" x2="90" y2="50" stroke="#be185d" strokeWidth="1" strokeDasharray="4"/>
+                  <line x1="25" y1="25" x2="35" y2="35" stroke="#111" strokeWidth="2"/>
+                  <line x1="65" y1="35" x2="75" y2="25" stroke="#111" strokeWidth="2"/>
+                </svg>
+              </div>
+            ),
+            options: [
+              { id: '4q22-1', text: 'empat sisi sama panjang', isCorrect: false },
+              { id: '4q22-2', text: 'dua pasang sisi yang sama panjang dan berdekatan', isCorrect: true },
+              { id: '4q22-3', text: 'tiga sudut siku-siku', isCorrect: false },
+              { id: '4q22-4', text: 'sisi-sisi yang semuanya sejajar', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q23',
+            questionText: 'Komposisi bangun datar berarti kegiatan . . . .',
+            options: [
+              { id: '4q23-1', text: 'memotong bangun datar menjadi bagian kecil', isCorrect: false },
+              { id: '4q23-2', text: 'menyusun beberapa bangun datar menjadi satu bentuk', isCorrect: true },
+              { id: '4q23-3', text: 'mengukur luas bangun datar', isCorrect: false },
+              { id: '4q23-4', text: 'menggambar bangun datar di kertas', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q24',
+            questionText: 'Jika dua buah segitiga siku-siku yang sama besar digabungkan pada sisi miringnya, maka bangun baru yang terbentuk adalah . . . .',
+            options: [
+              { id: '4q24-1', text: 'lingkaran', isCorrect: false },
+              { id: '4q24-2', text: 'segitiga sama sisi', isCorrect: false },
+              { id: '4q24-3', text: 'persegi panjang', isCorrect: true },
+              { id: '4q24-4', text: 'trapesium sembarang', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q25',
+            questionText: 'Dekomposisi bangun datar adalah proses . . . .',
+            options: [
+              { id: '4q25-1', text: 'menggabungkan persegi dengan segitiga', isCorrect: false },
+              { id: '4q25-2', text: 'mengurai satu bangun datar menjadi beberapa bangun lain', isCorrect: true },
+              { id: '4q25-3', text: 'mewarnai bangun datar agar indah', isCorrect: false },
+              { id: '4q25-4', text: 'memindahkan posisi bangun datar', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q26',
+            questionText: 'Sebuah bangun jajar genjang jika dipotong menurut salah satu diagonalnya akan terurai menjadi dua buah . . . .',
+            options: [
+              { id: '4q26-1', text: 'persegi', isCorrect: false },
+              { id: '4q26-2', text: 'segitiga', isCorrect: true },
+              { id: '4q26-3', text: 'trapesium', isCorrect: false },
+              { id: '4q26-4', text: 'lingkaran', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q27',
+            questionText: 'Alasan mengapa jajar genjang tidak bisa disebut trapesium adalah karena . . . .',
+            options: [
+              { id: '4q27-1', text: 'jajar genjang tidak punya sisi sejajar', isCorrect: false },
+              { id: '4q27-2', text: 'trapesium hanya punya sepasang sisi sejajar, jajar genjang punya dua pasang', isCorrect: true },
+              { id: '4q27-3', text: 'jajar genjang memiliki sudut siku-siku', isCorrect: false },
+              { id: '4q27-4', text: 'trapesium memiliki sisi yang lebih banyak', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q28',
+            questionText: 'Penyajian data dalam bentuk gambar atau simbol yang mewakili jumlah tertentu disebut . . . .',
+            options: [
+              { id: '4q28-1', text: 'diagram batang', isCorrect: false },
+              { id: '4q28-2', text: 'tabel', isCorrect: false },
+              { id: '4q28-3', text: 'piktogram', isCorrect: true },
+              { id: '4q28-4', text: 'garis bilangan', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q29',
+            questionText: 'Dalam sebuah piktogram, satu gambar buku mewakili 5 orang. Jika ada 4 gambar buku, maka jumlah orang sebenarnya adalah . . . .',
+            options: [
+              { id: '4q29-1', text: '9 orang', isCorrect: false },
+              { id: '4q29-2', text: '15 orang', isCorrect: false },
+              { id: '4q29-3', text: '20 orang', isCorrect: true },
+              { id: '4q29-4', text: '25 orang', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q30',
+            questionText: 'Perhatikan piktogram berikut! Selisih penjualan donat pada hari Senin dan Selasa adalah . . . .',
+            imageNode: (
+              <div className="flex justify-center my-6">
+                <div className="border-2 border-gray-700 rounded-xl overflow-hidden shadow-sm bg-white w-full max-w-sm">
+                  <div className="bg-orange-100 font-bold border-b-2 border-gray-700 p-3 text-orange-900 text-center">
+                    Penjualan Donat (1 🍩 = 2 donat)
+                  </div>
+                  <div className="flex border-b border-gray-200">
+                    <div className="w-1/3 p-3 font-semibold bg-gray-50 border-r border-gray-200 flex items-center justify-center">Senin</div>
+                    <div className="w-2/3 p-3 flex space-x-2 text-2xl items-center">🍩 🍩 🍩</div>
+                  </div>
+                  <div className="flex">
+                    <div className="w-1/3 p-3 font-semibold bg-gray-50 border-r border-gray-200 flex items-center justify-center">Selasa</div>
+                    <div className="w-2/3 p-3 flex space-x-2 text-2xl items-center flex-wrap">🍩 🍩 🍩 🍩 🍩</div>
+                  </div>
+                </div>
+              </div>
+            ),
+            options: [
+              { id: '4q30-1', text: '2 donat', isCorrect: false },
+              { id: '4q30-2', text: '4 donat', isCorrect: true },
+              { id: '4q30-3', text: '6 donat', isCorrect: false },
+              { id: '4q30-4', text: '10 donat', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q31',
+            questionText: 'Diagram yang menggunakan persegi panjang atau batang untuk menunjukkan frekuensi data disebut . . . .',
+            options: [
+              { id: '4q31-1', text: 'diagram batang', isCorrect: true },
+              { id: '4q31-2', text: 'diagram gambar', isCorrect: false },
+              { id: '4q31-3', text: 'peta konsep', isCorrect: false },
+              { id: '4q31-4', text: 'jadwal', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q32',
+            questionText: 'Pada diagram batang, tinggi atau panjangnya batang menunjukkan . . . .',
+            options: [
+              { id: '4q32-1', text: 'nama data', isCorrect: false },
+              { id: '4q32-2', text: 'nilai atau jumlah data', isCorrect: true },
+              { id: '4q32-3', text: 'urutan waktu', isCorrect: false },
+              { id: '4q32-4', text: 'jenis warna', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q33',
+            questionText: 'Perhatikan diagram batang "Hobi Siswa Kelas IV" berikut! Hobi yang paling banyak diminati oleh siswa adalah . . . .',
+            imageNode: (
+              <div className="flex justify-center my-8">
+                <div className="relative w-64 h-48 border-b-2 border-l-2 border-gray-800 flex items-end justify-around pb-0 pl-2">
+                  <div className="absolute -left-8 top-0 text-xs font-bold text-gray-500">12 -</div>
+                  <div className="absolute -left-8 top-12 text-xs font-bold text-gray-500">8 -</div>
+                  <div className="absolute -left-8 top-[4.5rem] text-xs font-bold text-gray-500">6 -</div>
+                  <div className="absolute -left-8 bottom-0 text-xs font-bold text-gray-500">0 -</div>
+                  
+                  <div className="flex flex-col items-center w-16 group">
+                    <div className="w-12 bg-blue-500 rounded-t-sm transition-all shadow-sm" style={{ height: '120px' }}></div>
+                    <span className="text-xs mt-2 font-bold text-gray-700">Melukis</span>
+                  </div>
+                  <div className="flex flex-col items-center w-16 group">
+                    <div className="w-12 bg-green-500 rounded-t-sm transition-all shadow-sm" style={{ height: '180px' }}></div>
+                    <span className="text-xs mt-2 font-bold text-gray-700">Berenang</span>
+                  </div>
+                  <div className="flex flex-col items-center w-16 group">
+                    <div className="w-12 bg-purple-500 rounded-t-sm transition-all shadow-sm" style={{ height: '90px' }}></div>
+                    <span className="text-xs mt-2 font-bold text-gray-700">Membaca</span>
+                  </div>
+                </div>
+              </div>
+            ),
+            options: [
+              { id: '4q33-1', text: 'melukis', isCorrect: false },
+              { id: '4q33-2', text: 'membaca', isCorrect: false },
+              { id: '4q33-3', text: 'berenang', isCorrect: true },
+              { id: '4q33-4', text: 'menyanyi', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q34',
+            questionText: 'Berdasarkan diagram batang pada nomor sebelumnya, jumlah seluruh siswa yang hobinya terdata adalah . . . .',
+            options: [
+              { id: '4q34-1', text: '20 siswa', isCorrect: false },
+              { id: '4q34-2', text: '26 siswa', isCorrect: true },
+              { id: '4q34-3', text: '30 siswa', isCorrect: false },
+              { id: '4q34-4', text: '35 siswa', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q35',
+            questionText: 'Keuntungan menggunakan diagram batang dibandingkan tabel adalah . . . .',
+            options: [
+              { id: '4q35-1', text: 'lebih mudah membandingkan data secara visual', isCorrect: true },
+              { id: '4q35-2', text: 'memuat lebih sedikit angka', isCorrect: false },
+              { id: '4q35-3', text: 'bisa diwarnai sesuka hati', isCorrect: false },
+              { id: '4q35-4', text: 'datanya lebih akurat daripada tabel', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q36',
+            questionText: 'Jika pada diagram batang sumbu tegak menunjukkan angka 0, 5, 10, 15, maka batang yang tingginya berada tepat di tengah-tengah angka 5 dan 10 menunjukkan jumlah . . . .',
+            options: [
+              { id: '4q36-1', text: '6', isCorrect: false },
+              { id: '4q36-2', text: '7,5', isCorrect: true },
+              { id: '4q36-3', text: '8', isCorrect: false },
+              { id: '4q36-4', text: '9', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q37',
+            questionText: 'Data yang diperoleh dari hasil pengamatan langsung biasanya disusun terlebih dahulu ke dalam . . . .',
+            options: [
+              { id: '4q37-1', text: 'kesimpulan', isCorrect: false },
+              { id: '4q37-2', text: 'diagram lingkaran', isCorrect: false },
+              { id: '4q37-3', text: 'tabel frekuensi', isCorrect: true },
+              { id: '4q37-4', text: 'judul bab', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q38',
+            questionText: 'Perhatikan data "Nilai Ulangan Matematika": 70, 80, 70, 90, 80, 70. Jika dibuat dalam piktogram dengan 1 gambar bintang mewakili 1 siswa, maka untuk nilai 70 akan ada gambar bintang sebanyak . . . .',
+            options: [
+              { id: '4q38-1', text: '1 buah', isCorrect: false },
+              { id: '4q38-2', text: '2 buah', isCorrect: false },
+              { id: '4q38-3', text: '3 buah', isCorrect: true },
+              { id: '4q38-4', text: '4 buah', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q39',
+            questionText: 'Dari diagram batang "Hasil Panen Desa Purnama", diketahui panen padi 50 ton dan jagung 30 ton. Pernyataan yang benar adalah . . . .',
+            options: [
+              { id: '4q39-1', text: 'panen jagung lebih banyak dari padi', isCorrect: false },
+              { id: '4q39-2', text: 'total panen adalah 80 ton', isCorrect: true },
+              { id: '4q39-3', text: 'selisih panen adalah 10 ton', isCorrect: false },
+              { id: '4q39-4', text: 'panen padi paling sedikit', isCorrect: false },
+            ]
+          },
+          {
+            id: '4q40',
+            questionText: 'Alat transportasi yang paling sedikit digunakan siswa ke sekolah dapat diketahui pada diagram batang dengan melihat batang yang . . . .',
+            options: [
+              { id: '4q40-1', text: 'paling tinggi', isCorrect: false },
+              { id: '4q40-2', text: 'paling rendah', isCorrect: true },
+              { id: '4q40-3', text: 'paling lebar', isCorrect: false },
+              { id: '4q40-4', text: 'warnanya paling gelap', isCorrect: false },
+            ]
+          }
+        ];
+
+        // ==========================================
+        // BANK SOAL KELAS 5
+        // ==========================================
+        const BANK_SOAL_KELAS_5 = [
+          {
+            id: 'q1',
+            questionText: 'Sudut merupakan daerah yang dibatasi oleh dua garis lurus. Sudut yang terbentuk dari dua garis lurus yang saling tegak lurus dinamakan sudut….',
+            imageNode: (
+              <div className="flex justify-center my-4">
+                <svg viewBox="0 0 150 120" className="w-32 h-auto">
+                  <line x1="20" y1="100" x2="130" y2="100" stroke="#1e3a8a" strokeWidth="4" strokeLinecap="round" />
+                  <line x1="20" y1="10" x2="20" y2="100" stroke="#1e3a8a" strokeWidth="4" strokeLinecap="round" />
+                  <rect x="20" y="80" width="20" height="20" fill="none" stroke="#ef4444" strokeWidth="2" />
+                </svg>
+              </div>
+            ),
+            options: [
+              { id: 'q1-1', text: 'lancip', isCorrect: false },
+              { id: 'q1-2', text: 'siku-siku', isCorrect: true },
+              { id: 'q1-3', text: 'tumpul', isCorrect: false },
+              { id: 'q1-4', text: 'sembarang', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q2',
+            questionText: 'Ukuran besar sudut merupakan ukuran saat diputar. Alat yang dapat digunakan dengan mudah untuk mengukur besarnya sudut adalah ….',
+            imageNode: (
+              <div className="flex justify-center my-4">
+                <svg viewBox="0 0 160 90" className="w-40 h-auto">
+                  <path d="M10,80 A70,70 0 0,1 150,80 Z" fill="#e0f2fe" stroke="#0284c7" strokeWidth="3" />
+                  <line x1="10" y1="80" x2="150" y2="80" stroke="#0284c7" strokeWidth="3" />
+                  <circle cx="80" cy="80" r="4" fill="#0284c7" />
+                  <line x1="80" y1="80" x2="80" y2="15" stroke="#0284c7" strokeWidth="1" strokeDasharray="2" />
+                  <text x="75" y="90" fontSize="8" fontWeight="bold" fill="#0369a1">0°</text>
+                  <text x="75" y="12" fontSize="8" fontWeight="bold" fill="#0369a1">90°</text>
+                </svg>
+              </div>
+            ),
+            options: [
+              { id: 'q2-1', text: 'penggaris', isCorrect: false },
+              { id: 'q2-2', text: 'jangka', isCorrect: false },
+              { id: 'q2-3', text: 'busur', isCorrect: true },
+              { id: 'q2-4', text: 'meteran', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q3',
+            questionText: 'Sudut yang besarnya lebih dari 90° dan kurang dari 180° adalah …..',
+            imageNode: (
+              <div className="flex justify-center my-4">
+                <svg viewBox="0 0 180 120" className="w-32 h-auto">
+                  <line x1="120" y1="100" x2="170" y2="100" stroke="#1e3a8a" strokeWidth="4" strokeLinecap="round" />
+                  <line x1="120" y1="100" x2="50" y2="30" stroke="#1e3a8a" strokeWidth="4" strokeLinecap="round" />
+                  <path d="M 140,100 A 20 20 0 0 0 106,86" fill="none" stroke="#ef4444" strokeWidth="3" />
+                  <text x="110" y="70" fontSize="12" fontWeight="bold" fill="#ef4444">135°</text>
+                </svg>
+              </div>
+            ),
+            options: [
+              { id: 'q3-1', text: 'sudut lancip', isCorrect: false },
+              { id: 'q3-2', text: 'sudut siku-siku', isCorrect: false },
+              { id: 'q3-3', text: 'sudut tumpul', isCorrect: true },
+              { id: 'q3-4', text: 'sudut refleks', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q4',
+            questionText: 'Hasil dari 1/6 + 5/8 adalah….',
+            options: [
+              { id: 'q4-1', text: '15/24', isCorrect: false },
+              { id: 'q4-2', text: '17/24', isCorrect: false },
+              { id: 'q4-3', text: '19/24', isCorrect: true },
+              { id: 'q4-4', text: '21/24', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q5',
+            questionText: 'Hasil dari 3/7 - 1/3 adalah….',
+            options: [
+              { id: 'q5-1', text: '9/14', isCorrect: false },
+              { id: 'q5-2', text: '18/17', isCorrect: false },
+              { id: 'q5-3', text: '2/21', isCorrect: true },
+              { id: 'q5-4', text: '3/23', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q6',
+            questionText: 'Ibu mempunyai tepung terigu sebanyak 1/6 kg, karena tidak cukup untuk membuat kue bolu kemudian ibu membeli lagi 1/2 kg. Banyak tepung terigu ibu sekarang adalah….',
+            options: [
+              { id: 'q6-1', text: '2/3 kg', isCorrect: true },
+              { id: 'q6-2', text: '3/5 kg', isCorrect: false },
+              { id: 'q6-3', text: '4/7 kg', isCorrect: false },
+              { id: 'q6-4', text: '5/9 kg', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q7',
+            questionText: 'Hasil dari 6/7 x 2/3 adalah….',
+            options: [
+              { id: 'q7-1', text: '3/7', isCorrect: false },
+              { id: 'q7-2', text: '4/7', isCorrect: true },
+              { id: 'q7-3', text: '5/7', isCorrect: false },
+              { id: 'q7-4', text: '2/7', isCorrect: false } // PERBAIKAN: Duplikasi opsi 3/7 diganti menjadi 2/7
+            ]
+          },
+          {
+            id: 'q8',
+            questionText: 'Dengan mengubah pecahan campuran berikut menjadi pecahan biasa terlebih dahulu, hasil dari 2 1/3 x 3 1/2 adalah…',
+            options: [
+              { id: 'q8-1', text: '6 1/6', isCorrect: false },
+              { id: 'q8-2', text: '7 1/6', isCorrect: false },
+              { id: 'q8-3', text: '8 1/6', isCorrect: true },
+              { id: 'q8-4', text: '9 1/6', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q9',
+            questionText: 'Dengan mengubah pecahan campuran berikut menjadi pecahan biasa terlebih dahulu, hasil dari 4 2/5 : 2 3/4 adalah…',
+            options: [
+              { id: 'q9-1', text: '1 1/5', isCorrect: false },
+              { id: 'q9-2', text: '1 3/5', isCorrect: true },
+              { id: 'q9-3', text: '2 1/5', isCorrect: false },
+              { id: 'q9-4', text: '2 3/5', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q10',
+            questionText: 'Seorang penjual Jus buah membeli 2 3/8 kg mangga, 1 3/6 kg jambu, dan 8 3/4 kg apel. Total berat ketiga jenis buah yang dibeli penjual jus tersebut adalah…',
+            options: [
+              { id: 'q10-1', text: '11 7/8 kg', isCorrect: false },
+              { id: 'q10-2', text: '11 5/8 kg', isCorrect: false },
+              { id: 'q10-3', text: '12 7/8 kg', isCorrect: false },
+              { id: 'q10-4', text: '12 5/8 kg', isCorrect: true }
+            ]
+          },
+          {
+            id: 'q11',
+            questionText: 'Urutan pecahan berikut dari yang terkecil adalah….',
+            options: [
+              { id: 'q11-1', text: '15/25 ; 0,56 ; 11/20 ; 49%', isCorrect: false },
+              { id: 'q11-2', text: '15/25 ; 49% ; 0,56 ; 11/20', isCorrect: false },
+              { id: 'q11-3', text: '49% ; 11/20 ; 15/25 ; 0,56', isCorrect: false },
+              { id: 'q11-4', text: '49% ; 11/20 ; 0,56 ; 15/25', isCorrect: true }
+            ]
+          },
+          {
+            id: 'q12',
+            questionText: 'Bibi membeli gula untuk membuat kue pesanannya sebanyak 3,25 kg. Tetapi pada saat sedang mengerjakan pesanan, bibi mendapatkan tambahan pesanan sehingga bibi membeli lagi gula sebanyak 11/4 kg. Setelah selesai membuat pesanan ternyata gula yang digunakan untuk membuat kue adalah sebanyak 41/2 kg. Untuk memudahkan membuat kue lagi, sisa gula tersebut dimasukkan ke dalam 3 toples kecil dengan isi yang sama banyak. Banyak gula di dalam tiap toples adalah…',
+            options: [
+              { id: 'q12-1', text: '4 1/4 kg', isCorrect: false },
+              { id: 'q12-2', text: '1 3/4 kg', isCorrect: false },
+              { id: 'q12-3', text: '1/2 kg', isCorrect: true }, // PERBAIKAN: sisa (3.25 + 2.75 - 4.5) / 3 = 0.5 kg atau 1/2 kg (C)
+              { id: 'q12-4', text: '1/4 kg', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q13',
+            questionText: 'Uang yang dimiliki Diah adalah Rp250.000,00 and uang yang dimiliki Ayu adalah Rp150.000,00. Jika ditulis ke dalam bentuk perbandingan uang Diah dan Uang Ayu adalah…',
+            options: [
+              { id: 'q13-1', text: '2 : 1', isCorrect: false },
+              { id: 'q13-2', text: '3 : 2', isCorrect: false },
+              { id: 'q13-3', text: '4 : 2', isCorrect: false },
+              { id: 'q13-4', text: '5 : 3', isCorrect: true }
+            ]
+          },
+          {
+            id: 'q14',
+            questionText: 'Perbandingan banyak siswa laki-laki and Perempuan di kelas V D adalah 2 : 3. Jika jumlah siswa seluruhnya pada kelas tersebut adalah 35 orang, maka banyak siswa Perempuan adalah…',
+            options: [
+              { id: 'q14-1', text: '10 orang', isCorrect: false },
+              { id: 'q14-2', text: '14 orang', isCorrect: false },
+              { id: 'q14-3', text: '21 orang', isCorrect: true },
+              { id: 'q14-4', text: '30 orang', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q15',
+            questionText: 'Diketahui temperature segelas air adalah 45 derajat Celcius. Temperatur air tersebut jika diukur dalam Raemur and Fahrenheit berturut-turut adalah…. dan ….',
+            imageNode: (
+              <div className="flex justify-center my-4 space-x-6">
+                <div className="text-center p-3 bg-blue-50 border border-blue-200 rounded-xl">
+                  <div className="font-bold text-blue-900 text-sm">Celcius</div>
+                  <div className="text-xl font-black text-blue-600">45°C</div>
+                </div>
+                <div className="text-3xl font-bold text-gray-300 flex items-center">→</div>
+                <div className="text-center p-3 bg-orange-50 border border-orange-200 rounded-xl">
+                  <div className="font-bold text-orange-900 text-sm">Reamur & Farenheit</div>
+                  <div className="text-xl font-black text-orange-600">... & ...</div>
+                </div>
+              </div>
+            ),
+            options: [
+              { id: 'q15-1', text: '36° dan 113°', isCorrect: true },
+              { id: 'q15-2', text: '113° dan 36°', isCorrect: false },
+              { id: 'q15-3', text: '32° dan 104°', isCorrect: false },
+              { id: 'q15-4', text: '104° dan 32°', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q16',
+            questionText: 'Ujian matematika berlangsung selama 1 jam, sedangkan ujian Bahasa Indonesia berlangsung selama 3/4 jam. Kedua ujian tersebut berlangsung selama…',
+            options: [
+              { id: 'q16-1', text: '105 menit', isCorrect: true },
+              { id: 'q16-2', text: '95 menit', isCorrect: false },
+              { id: 'q16-3', text: '85 menit', isCorrect: false },
+              { id: 'q16-4', text: '75 menit', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q17',
+            questionText: '2 jam + 130 menit = …… detik',
+            options: [
+              { id: 'q17-1', text: '15.000', isCorrect: true },
+              { id: 'q17-2', text: '23.700', isCorrect: false },
+              { id: 'q17-3', text: '70.000', isCorrect: false },
+              { id: 'q17-4', text: '700.000', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q18',
+            questionText: 'Jingga sampai di sekolah 25 menit sebelum bel masuk. Lintang sampai di sekolah 11 menit setelah Jingga sampai. Jika bel masuk berbunyi pukul 06.45 WIB, Lintang sampai di sekolah pukul…',
+            options: [
+              { id: 'q18-1', text: '06.44', isCorrect: false },
+              { id: 'q18-2', text: '06.41', isCorrect: false },
+              { id: 'q18-3', text: '06.31', isCorrect: true },
+              { id: 'q18-4', text: '06.26', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q19',
+            questionText: '4 jam + 1500 detik – 95 menit = … menit',
+            options: [
+              { id: 'q19-1', text: '150', isCorrect: false },
+              { id: 'q19-2', text: '170', isCorrect: true },
+              { id: 'q19-3', text: '190', isCorrect: false },
+              { id: 'q19-4', text: '270', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q20',
+            questionText: 'Volume air di dalam sebuah ember adalah 50 l. Jika satuannya kita ubah ke dalam cm³ maka volume air di dalam ember adalah…',
+            options: [
+              { id: 'q20-1', text: '5.000 cm³', isCorrect: false },
+              { id: 'q20-2', text: '50.000 cm³', isCorrect: true },
+              { id: 'q20-3', text: '500.000 cm³', isCorrect: false },
+              { id: 'q20-4', text: '5.000.000 cm³', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q21',
+            questionText: 'Volume air sebanyak 22.000 dam³ adalah ….…..',
+            options: [
+              { id: 'q21-1', text: '22 hm³', isCorrect: true },
+              { id: 'q21-2', text: '220 hm³', isCorrect: false },
+              { id: 'q21-3', text: '2.200 hm³', isCorrect: false },
+              { id: 'q21-4', text: '22.000 hm³', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q22',
+            questionText: 'Volume benda cair 90 l jika dikurangi 70.000 cm³ adalah…..',
+            options: [
+              { id: 'q22-1', text: '20 dm³', isCorrect: true },
+              { id: 'q22-2', text: '160 dm³', isCorrect: false },
+              { id: 'q22-3', text: '79 dm³', isCorrect: false },
+              { id: 'q22-4', text: '790 dm³', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q23',
+            questionText: 'Hari ini Paman Lukman akan menguras bak mandi di rumahnya karena terlalu kotor. Saat pipa pembuangan dibuka sisa air bak mandi sebanyak 30 liter mengalir selama 1 menit. Debit air pipa bak mandi tersebut adalah….',
+            imageNode: (
+              <div className="flex justify-center my-4">
+                <svg viewBox="0 0 150 100" className="w-36 h-auto">
+                  <rect x="20" y="30" width="80" height="50" rx="10" fill="none" stroke="#374151" strokeWidth="4" />
+                  <path d="M40,55 C60,55 70,55 80,55" stroke="#3b82f6" strokeWidth="15" opacity="0.4" />
+                  <line x1="100" y1="65" x2="130" y2="65" stroke="#374151" strokeWidth="6" />
+                  <path d="M130,65 L130,85" stroke="#3b82f6" strokeWidth="4" strokeLinecap="round" />
+                  <text x="35" y="58" fontSize="10" fontWeight="bold" fill="#1d4ed8">30 L / 1 mnt</text>
+                </svg>
+              </div>
+            ),
+            options: [
+              { id: 'q23-1', text: '15 liter/menit', isCorrect: false },
+              { id: 'q23-2', text: '20 liter/menit', isCorrect: false },
+              { id: 'q23-3', text: '25 liter/menit', isCorrect: false },
+              { id: 'q23-4', text: '30 liter/menit', isCorrect: true }
+            ]
+          },
+          {
+            id: 'q24',
+            questionText: 'Sebuah pipa pembuangan bak mandi mengalirkan air dengan debit 30 liter/menit. Jika satuan debit tersebut diubah menjadi liter/detik, maka debit air pipa tersebut adalah...',
+            options: [
+              { id: 'q24-1', text: '30 liter/detik', isCorrect: false },
+              { id: 'q24-2', text: '2 liter/detik', isCorrect: false },
+              { id: 'q24-3', text: '1 liter/detik', isCorrect: false },
+              { id: 'q24-4', text: '1/2 liter/detik', isCorrect: true } // PERBAIKAN: Narasi dibuat berdiri sendiri (tidak bergantung no. 23)
+            ]
+          },
+          {
+            id: 'q25',
+            questionText: 'Ayah mengisi bensin di pom bensin dengan debit 15 liter/menit. Berapa liter/jam debit bensin yang mengalir pada pom bensin tersebut?',
+            options: [
+              { id: 'q25-1', text: '30 liter/jam', isCorrect: false },
+              { id: 'q25-2', text: '300 liter/jam', isCorrect: false },
+              { id: 'q25-3', text: '90 liter/jam', isCorrect: false },
+              { id: 'q25-4', text: '900 liter/jam', isCorrect: true }
+            ]
+          },
+          {
+            id: 'q26',
+            questionText: 'Kakak setiap sore menyiram bunga menggunakan air yang mengalir dari sebuah keran. Debit air yang keluar dari keran adalah 1.700 dl/menit. Berapa liter/menit debit air keran saat kakak menyiram bunga?',
+            options: [
+              { id: 'q26-1', text: '170 liter/menit', isCorrect: true },
+              { id: 'q26-2', text: '17 liter/menit', isCorrect: false },
+              { id: 'q26-3', text: '1,7 liter/menit', isCorrect: false },
+              { id: 'q26-4', text: '17.000 liter/menit', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q27',
+            questionText: 'Hari Sabtu yang lalu salah satu tangki penampungan air tetanggaku tiba-tiba bocor karena tertimpa cabang pohon yang patah. Tangki air tersebut terisi penuh air sebanyak 3.600 liter air hujan. Jika air di dalam tangki habis dalam waktu 2 jam, maka debit air tangki yang mengalir adalah…….',
+            options: [
+              { id: 'q27-1', text: '360 liter/menit', isCorrect: false },
+              { id: 'q27-2', text: '60 liter/menit', isCorrect: false },
+              { id: 'q27-3', text: '300 liter/menit', isCorrect: false },
+              { id: 'q27-4', text: '30 liter/menit', isCorrect: true }
+            ]
+          },
+          {
+            id: 'q28',
+            questionText: 'Abdi sangat rajin membantu ibunya. Suatu hari Abdi diberi tugas mengambil air untuk ibu memasak karena persediaan air untuk memasak tinggal sedikit. Abdi mengisi 24 liter air dari tangki persediaan ke dalam ember dalam waktu 45 menit. Berapa liter/jam debit air yang mengalir dari keran tangki tersebut?',
+            options: [
+              { id: 'q28-1', text: '53 liter/jam', isCorrect: false },
+              { id: 'q28-2', text: '32 liter/jam', isCorrect: true },
+              { id: 'q28-3', text: '24 liter/jam', isCorrect: false },
+              { id: 'q28-4', text: '12 liter/jam', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q29',
+            questionText: 'Ayah memperbaiki keran air agar debit air saat pengisian bak mandi menjadi lebih besar. Sebelum diperbaiki, ayah mengisi air bak mandi selama lebih dari 1 jam. Sekarang debit air keran yang ayah perbaiki menjadi 21 liter/menit. Jika volume bak mandi adalah 945 liter. Maka berapa menit waktu yang diperlukan untuk mengisi bak mandi tersebut sekarang?',
+            options: [
+              { id: 'q29-1', text: '55 menit', isCorrect: false },
+              { id: 'q29-2', text: '50 menit', isCorrect: false },
+              { id: 'q29-3', text: '45 menit', isCorrect: true },
+              { id: 'q29-4', text: '945 menit', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q30',
+            questionText: 'Pak Lurah baru saja selesai membuat kolam ikan di samping rumahnya. Kolam tersebut akan diisi air dengan selang selama 0,5 jam. Jika debit air yang mengalir ke kolam adalah 10 liter per menit. Berapa volume air yang mengalir ke dalam kolam Pak Lurah?',
+            imageNode: (
+              <div className="flex justify-center my-4">
+                <svg viewBox="0 0 160 90" className="w-40 h-auto">
+                  <ellipse cx="80" cy="55" rx="60" ry="25" fill="#bae6fd" stroke="#0284c7" strokeWidth="3" />
+                  <path d="M10,20 Q40,15 80,35 T140,40" fill="none" stroke="#16a34a" strokeWidth="4" strokeLinecap="round" />
+                  <path d="M140,40 L120,45" fill="none" stroke="#3b82f6" strokeWidth="3" strokeLinecap="round" />
+                  <text x="55" y="85" fontSize="10" fontWeight="bold" fill="#0369a1">Kolam Pak Lurah</text>
+                </svg>
+              </div>
+            ),
+            options: [
+              { id: 'q30-1', text: '3 l', isCorrect: false },
+              { id: 'q30-2', text: '30 l', isCorrect: false },
+              { id: 'q30-3', text: '300 l', isCorrect: true },
+              { id: 'q30-4', text: '3.000 l', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q31',
+            questionText: 'Jika jarak rumah Ridho ke sekolah sejauh 5 km. Maka jarak rumah dan sekolah Ridho adalah…..',
+            options: [
+              { id: 'q31-1', text: '50.000 meter', isCorrect: false },
+              { id: 'q31-2', text: '5.000 meter', isCorrect: true },
+              { id: 'q31-3', text: '500 meter', isCorrect: false },
+              { id: 'q31-4', text: '50 meter', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q32',
+            questionText: 'Jarak rumah Ratih ke rumah paman adalah 300 m, sedangkan jarak rumah paman ke rumah nenek adalah 2300 dm. Jika Ratih ingin pergi ke rumah nenek dengan melewati rumah paman, maka berapa meter jarak yang ditempuh Ratih untuk sampai ke rumah nenek?',
+            options: [
+              { id: 'q32-1', text: '2600 m', isCorrect: false },
+              { id: 'q32-2', text: '260 m', isCorrect: false },
+              { id: 'q32-3', text: '53 m', isCorrect: false },
+              { id: 'q32-4', text: '530 m', isCorrect: true }
+            ]
+          },
+          {
+            id: 'q33',
+            questionText: 'Kursi taman, panggung konser dan lampu taman di Taman Bukit Gelanggang berada pada satu jalur yang lurus. Jarak kursi taman dan panggung konser adalah 30 m, sedangkan jarak lampu taman ke panggung konser adalah 700 cm. Berapa dm jarak kursi taman dan lampu taman?',
+            imageNode: (
+              <div className="flex justify-center my-4">
+                <svg viewBox="0 0 200 80" className="w-48 h-auto">
+                  <line x1="10" y1="50" x2="190" y2="50" stroke="#4b5563" strokeWidth="3" />
+                  <circle cx="20" cy="50" r="6" fill="#10b981" />
+                  <circle cx="100" cy="50" r="6" fill="#3b82f6" />
+                  <circle cx="180" cy="50" r="6" fill="#f59e0b" />
+                  <text x="5" y="35" fontSize="8" fontWeight="bold" fill="#10b981">Kursi</text>
+                  <text x="85" y="35" fontSize="8" fontWeight="bold" fill="#3b82f6">Panggung</text>
+                  <text x="165" y="35" fontSize="8" fontWeight="bold" fill="#f59e0b">Lampu</text>
+                  <text x="50" y="65" fontSize="8" fontWeight="bold" fill="#4b5563">30 m</text>
+                  <text x="130" y="65" fontSize="8" fontWeight="bold" fill="#4b5563">700 cm</text>
+                </svg>
+              </div>
+            ),
+            options: [
+              { id: 'q33-1', text: '230 dm', isCorrect: false },
+              { id: 'q33-2', text: '370 dm', isCorrect: true },
+              { id: 'q33-3', text: '37 dm', isCorrect: false },
+              { id: 'q33-4', text: '23 dm', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q34',
+            questionText: 'Arif pergi ke sekolah dengan mengendarai sepeda. Jarak rumahnya ke sekolah adalah 515 m. Hari ini sepulang sekolah, Arif mampir ke rumah Bayu untuk mengerjakan tugas kelompok. Jarak dari sekolah ke rumah Bayu 375 m, sedangkan jarak rumah Bayu ke rumah Arif adalah 610 m. Setelah mengerjakan tugas kelompok, Arif langsung pulang ke rumah. Berapa hm jarak yang ditempuh Arif seharian hingga sampai kembali ke rumahnya?',
+            options: [
+              { id: 'q34-1', text: '1.125 hm', isCorrect: false },
+              { id: 'q34-2', text: '11,25 hm', isCorrect: false },
+              { id: 'q34-3', text: '1.500 hm', isCorrect: false },
+              { id: 'q34-4', text: '15 hm', isCorrect: true }
+            ]
+          },
+          {
+            id: 'q35',
+            questionText: 'Pak Rahman mengendarai sepeda motor dengan kecepatan rata-rata 72.000 m/jam. Berapa km/jam kecepatan rata-rata sepeda motor yang dikendarai Pak Rahman?',
+            options: [
+              { id: 'q35-1', text: '36 km/jam', isCorrect: false },
+              { id: 'q35-2', text: '40 km/jam', isCorrect: false },
+              { id: 'q35-3', text: '72 km/jam', isCorrect: true },
+              { id: 'q35-4', text: '100 km/jam', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q36',
+            questionText: 'Seorang pelari mengikuti lomba lari tingkat nasional di Jakarta. Kecepatan lari pelari tersebut adalah 42 km/jam. Jika dirubah satuan kecepatannya, maka berapa m/menit kecepatan pelari tersebut?',
+            options: [
+              { id: 'q36-1', text: '4.200 m/menit', isCorrect: false },
+              { id: 'q36-2', text: '420 m/menit', isCorrect: false },
+              { id: 'q36-3', text: '7.000 m/menit', isCorrect: false },
+              { id: 'q36-4', text: '700 m/menit', isCorrect: true }
+            ]
+          },
+          {
+            id: 'q37',
+            questionText: 'Ibu pergi ke rumah sakit di luar kota bersama bibi. Mereka hendak menjenguk Kakek yang sedang dirawat. Ibu menyetir mobil dengan berhati-hati karena jalanan sangat ramai. Jarak yang ditempuh ibu dan bibi sejauh 96 km dengan waktu 120 menit untuk sampai ke rumah sakit tersebut. Berapa km/jam kecepatan mobil yang ibu kendarai?',
+            options: [
+              { id: 'q37-1', text: '48 km/jam', isCorrect: true },
+              { id: 'q37-2', text: '50 km/jam', isCorrect: false },
+              { id: 'q37-3', text: '96 km/jam', isCorrect: false },
+              { id: 'q37-4', text: '120 km/jam', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q38',
+            questionText: 'Pak Guru mengendarai sepeda motor dari rumahnya ke sekolah. Kecepatan rata-rata sepeda motor yang dikendarai Pak Guru adalah 60 km/jam. Jika Pak Guru sampai dalam waktu 30 menit, berapa km jarak rumah Pak Guru ke Sekolah?',
+            options: [
+              { id: 'q38-1', text: '60 km', isCorrect: false },
+              { id: 'q38-2', text: '50 km', isCorrect: false },
+              { id: 'q38-3', text: '30 km', isCorrect: true },
+              { id: 'q38-4', text: '20 km', isCorrect: false }
+            ]
+          },
+          {
+            id: 'q39',
+            questionText: 'Sebuah Bus antar kota berangkat dari kota A ke kota B dengan kecepatan rata-rata 70 km/jam. Bus tersebut menempuh jarak 175 km. Jika bus tersebut berangkat pukul 09.00 WIB, maka jam berapa bus tersebut akan sampai ke kota B?',
+            imageNode: (
+              <div className="flex justify-center my-4">
+                <svg viewBox="0 0 200 60" className="w-52 h-auto">
+                  <rect x="10" y="25" width="180" height="4" fill="#9ca3af" />
+                  <circle cx="20" cy="27" r="12" fill="#3b82f6" />
+                  <text x="14" y="31" fontSize="10" fontWeight="bold" fill="#fff">A</text>
+                  <circle cx="180" cy="27" r="12" fill="#ef4444" />
+                  <text x="174" y="31" fontSize="10" fontWeight="bold" fill="#fff">B</text>
+                  <text x="80" y="15" fontSize="10" fontWeight="bold" fill="#1f2937">175 km</text>
+                  <text x="75" y="45" fontSize="8" fontWeight="bold" fill="#4b5563">Kecepatan: 70 km/jam</text>
+                </svg>
+              </div>
+            ),
+            options: [
+              { id: 'q39-1', text: 'pukul 10.00 WIB', isCorrect: false },
+              { id: 'q39-2', text: 'pukul 10.30 WIB', isCorrect: false },
+              { id: 'q39-3', text: 'pukul 11.00 WIB', isCorrect: false },
+              { id: 'q39-4', text: 'pukul 11.30 WIB', isCorrect: true }
+            ]
+          },
+          {
+            id: 'q40',
+            questionText: 'Aneka Jasa Travel mengangkut penumpang dari Kota Dumai ke Pekanbaru dari pukul 11.45 sampai 14.15 dengan kecepatan rata-rata 60 km/jam. Jarak kedua kota tersebut adalah…',
+            options: [
+              { id: 'q40-1', text: '100 km', isCorrect: false },
+              { id: 'q40-2', text: '120 km', isCorrect: false },
+              { id: 'q40-3', text: '150 km', isCorrect: true },
+              { id: 'q40-4', text: '180 km', isCorrect: false }
+            ]
+          }
+        ];
+
+        // Fungsi acak array (Fisher-Yates)
+        const shuffleArray = (array) => {
+          const shuffled = [...array];
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          return shuffled;
+        };
+
+        // ==========================================
+        // KOMPONEN UTAMA
+        // ==========================================
+        function App() {
+          const [appState, setAppState] = useState('LOGIN'); 
+          const [student, setStudent] = useState({ name: '', token: '', classRoom: '' });
+          const [loginError, setLoginError] = useState('');
+          
+          const [examData, setExamData] = useState([]);
+          const [answers, setAnswers] = useState({}); 
+          const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+          const [timeLeft, setTimeLeft] = useState(EXAM_DURATION);
+          const [showGrid, setShowGrid] = useState(false);
+          const [isSubmitting, setIsSubmitting] = useState(false); 
+          
+          // Custom Modal State (Menghindari pop-up bawaan browser)
+          const [modal, setModal] = useState({ show: false, title: '', message: '', type: '', onConfirm: null });
+
+          const handleLogin = (e) => {
+            e.preventDefault();
+            if (!student.name.trim()) {
+              setLoginError('Nama tidak boleh kosong!');
+              return;
+            }
+            if (!student.classRoom) {
+              setLoginError('Silakan pilih kelas terlebih dahulu!');
+              return;
+            }
+            if (!VALID_TOKENS.includes(student.token.toUpperCase())) {
+              setLoginError('Token tidak valid atau tidak terdaftar!');
+              return;
+            }
+
+            setLoginError('');
+            prepareExam();
+          };
+
+          const prepareExam = () => {
+            // DETEKSI KELAS: 5A, 5B, 5C memuat BANK_SOAL_KELAS_5, sisanya memuat KELAS_4
+            const isGrade5 = student.classRoom.startsWith('5');
+            const baseQuestions = isGrade5 ? BANK_SOAL_KELAS_5 : BANK_SOAL_KELAS_4;
+
+            const shuffledQuestions = shuffleArray(baseQuestions);
+            const personalizedExam = shuffledQuestions.map(q => ({
+              ...q,
+              options: shuffleArray(q.options)
+            }));
+
+            setExamData(personalizedExam);
+            setAnswers({});
+            setCurrentQuestionIndex(0);
+            setTimeLeft(EXAM_DURATION);
+            setAppState('EXAM');
+          };
+
+          useEffect(() => {
+            let timer;
+            if (appState === 'EXAM' && timeLeft > 0) {
+              timer = setInterval(() => {
+                setTimeLeft((prev) => prev - 1);
+              }, 1000);
+            } else if (appState === 'EXAM' && timeLeft === 0) {
+              finishExam(); 
+            }
+            return () => clearInterval(timer);
+          }, [appState, timeLeft]);
+
+          const formatTime = (seconds) => {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+          };
+
+          const handleSelectOption = (questionId, optionId) => {
+            setAnswers(prev => ({
+              ...prev,
+              [questionId]: optionId
+            }));
+          };
+
+          const finishExam = async () => {
+            if (appState !== 'EXAM') return;
+            setIsSubmitting(true);
+
+            let correctAnswers = 0;
+            examData.forEach(q => {
+              const selectedOptId = answers[q.id];
+              const selectedOption = q.options.find(o => o.id === selectedOptId);
+              if (selectedOption && selectedOption.isCorrect) {
+                correctAnswers++;
+              }
+            });
+
+            const totalQuestions = examData.length;
+            const wrongAnswers = totalQuestions - correctAnswers;
+            const finalScore = Math.round((correctAnswers / totalQuestions) * 100);
+
+            const payload = {
+              timestamp: new Date().toLocaleString('id-ID'),
+              name: student.name,
+              classRoom: student.classRoom,
+              correctAnswers: correctAnswers,
+              wrongAnswers: wrongAnswers,
+              score: finalScore
+            };
+
+            try {
+              await fetch(GAS_URL, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'text/plain;charset=utf-8',
+                },
+                body: JSON.stringify(payload)
+              });
+              
+              setIsSubmitting(false);
+              
+              // Tampilkan Modal kustom pengganti alert()
+              setModal({
+                show: true,
+                title: 'Berhasil',
+                message: 'Jawaban telah tersimpan!\nSilakan panggil guru jaga.',
+                type: 'alert',
+                onConfirm: () => {
+                  handleLogout();
+                }
+              });
+
+            } catch (error) {
+              console.error("Gagal mengirim data:", error);
+              setIsSubmitting(false);
+              setModal({
+                show: true,
+                title: 'Koneksi Gagal',
+                message: 'Terjadi kesalahan jaringan saat menyimpan data. Harap lapor ke guru jaga!',
+                type: 'alert',
+                onConfirm: null
+              });
+            }
+          };
+
+          const handleConfirmFinish = () => {
+            const unansweredCount = examData.length - Object.keys(answers).length;
+            
+            // BLOKIR JIKA ADA SOAL BELUM DIJAWAB
+            if (unansweredCount > 0) {
+              setModal({
+                show: true,
+                title: 'Belum Selesai',
+                message: `MAAF! Kamu belum bisa mengumpulkan ujian.\nMasih ada ${unansweredCount} soal yang belum kamu jawab. Silakan cek kembali navigasi soal!`,
+                type: 'alert',
+                onConfirm: null
+              });
+              return;
+            }
+
+            // Gunakan Modal kustom pengganti confirm()
+            setModal({
+              show: true,
+              title: 'Konfirmasi Selesai',
+              message: 'Apakah kamu yakin ingin menyelesaikan ujian sekarang? Jawaban tidak bisa diubah lagi.',
+              type: 'confirm',
+              onConfirm: () => {
+                finishExam();
+              }
+            });
+          };
+
+          const handleLogout = () => {
+            setStudent({ name: '', token: '', classRoom: '' });
+            setAppState('LOGIN');
+          };
+
+          if (appState === 'LOGIN') {
+            return (
+              <div className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-400 flex items-center justify-center p-4 font-sans">
+                <div className="bg-white p-8 sm:p-10 rounded-3xl shadow-2xl w-full max-w-lg relative overflow-hidden border-t-8 border-yellow-400">
+                  
+                  <div className="flex justify-center items-center space-x-4 sm:space-x-6 mb-8">
+                    <LogoImage src="Logo-Dumai.png" alt="Logo Dumai" className="h-16 w-12 sm:w-16" />
+                    <LogoImage src="tut-removebg-preview (1).png" alt="Tut Wuri" className="h-20 w-16 sm:w-20" />
+                    <LogoImage src="Kemendikdasmen.png" alt="Kemendikdasmen" className="h-12 w-24 sm:w-32" />
+                  </div>
+
+                  <div className="text-center mb-8">
+                    <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-800 mb-2 leading-tight">
+                      Sumatif Akhir Semester<br />
+                      <span className="text-blue-600">Matematika</span>
+                    </h1>
+                    <p className="text-gray-500 font-bold mt-2">Tahun Ajaran 2025-2026</p>
+                  </div>
+                  
+                  <form onSubmit={handleLogin} className="space-y-5">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1">Nama Lengkap Siswa</label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                          <User className="h-5 w-5 text-gray-400" />
+                        </div>
+                        <input
+                          type="text"
+                          className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none"
+                          placeholder="Masukkan namamu..."
+                          value={student.name}
+                          onChange={(e) => setStudent({ ...student, name: e.target.value })}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1">Kelas</label>
+                      <select
+                        className={`w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none appearance-none ${!student.classRoom ? 'text-gray-400' : 'text-gray-900'}`}
+                        value={student.classRoom}
+                        onChange={(e) => setStudent({ ...student, classRoom: e.target.value })}
+                      >
+                        <option value="" disabled>-- Pilih Kelas --</option>
+                        <option value="4A" className="text-gray-900">Kelas 4A</option>
+                        <option value="4B" className="text-gray-900">Kelas 4B</option>
+                        <option value="4C" className="text-gray-900">Kelas 4C</option>
+                        <option value="4D" className="text-gray-900">Kelas 4D</option>
+                        <option value="5A" className="text-gray-900">Kelas 5A</option>
+                        <option value="5B" className="text-gray-900">Kelas 5B</option>
+                        <option value="5C" className="text-gray-900">Kelas 5C</option>
+                      </select>
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1">Token Ujian</label>
+                      <input
+                        type="text"
+                        className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none uppercase tracking-widest font-mono font-bold text-center"
+                        placeholder="MASUKKAN TOKEN"
+                        value={student.token}
+                        onChange={(e) => setStudent({ ...student, token: e.target.value })}
+                      />
+                    </div>
+
+                    {loginError && (
+                      <div className="flex items-center text-red-600 bg-red-50 border border-red-100 p-4 rounded-xl text-sm animate-pulse">
+                        <AlertCircle className="w-5 h-5 mr-2 flex-shrink-0" />
+                        <span className="font-semibold">{loginError}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="w-full mt-4 bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 text-white font-bold py-4 px-4 rounded-xl transition-all transform hover:scale-[1.02] shadow-lg flex items-center justify-center space-x-2"
+                    >
+                      <span>Mulai Ujian</span>
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </form>
+                </div>
+              </div>
+            );
+          }
+
+          if (appState === 'EXAM') {
+            const currentQuestion = examData[currentQuestionIndex];
+            const isLastQuestion = currentQuestionIndex === examData.length - 1;
+            const isFirstQuestion = currentQuestionIndex === 0;
+            const unansweredCount = examData.length - Object.keys(answers).length;
+
+            return (
+              <div className="min-h-screen bg-gray-50 flex flex-col font-sans relative">
+                
+                {/* RENDER MODAL KUSTOM DI SINI */}
+                {modal.show && (
+                  <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
+                    <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-gray-100 transform scale-100 transition-all text-center">
+                      <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 mb-4">
+                        {modal.type === 'confirm' ? (
+                          <CheckCircle className="h-6 w-6 text-blue-600" />
+                        ) : (
+                          <AlertCircle className="h-6 w-6 text-yellow-600" />
+                        )}
+                      </div>
+                      <h3 className="text-xl font-bold text-gray-900 mb-2">{modal.title}</h3>
+                      <p className="text-gray-600 text-sm mb-6 whitespace-pre-line leading-relaxed">{modal.message}</p>
+                      <div className="flex justify-center space-x-3">
+                        {modal.type === 'confirm' && (
+                          <button
+                            onClick={() => setModal({ ...modal, show: false })}
+                            className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-xl text-sm transition-colors"
+                          >
+                            Batal
+                          </button>
+                        )}
+                        <button
+                          onClick={() => {
+                            setModal({ ...modal, show: false });
+                            if (modal.onConfirm) modal.onConfirm();
+                          }}
+                          className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition-colors shadow-md"
+                        >
+                          {modal.type === 'confirm' ? 'Ya, Kumpulkan' : 'Dimengerti'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <header className="bg-white shadow-sm sticky top-0 z-10">
+                  <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+                    <div className="flex items-center space-x-3">
+                      <div className="bg-blue-100 p-2 rounded-full hidden sm:block">
+                        <User className="w-5 h-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <p className="font-bold text-gray-800 leading-tight">{student.name}</p>
+                        <p className="text-xs text-gray-500 font-medium">Kelas {student.classRoom} • Token: {student.token.toUpperCase()}</p>
+                      </div>
+                    </div>
+                    
+                    <div className={`flex items-center space-x-2 font-mono font-bold text-lg px-4 py-2 rounded-lg ${timeLeft < 300 ? 'bg-red-100 text-red-600 animate-pulse' : 'bg-blue-50 text-blue-800'}`}>
+                      <Clock className="w-5 h-5" />
+                      <span>{formatTime(timeLeft)}</span>
+                    </div>
+                  </div>
+                </header>
+
+                <main className="flex-1 max-w-5xl mx-auto w-full p-4 flex flex-col md:flex-row gap-6 mt-2">
+                  
+                  <div className="flex-1 bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+                    <div className="p-6 flex-1">
+                      <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-lg font-black text-blue-800 bg-blue-50 px-4 py-2 rounded-lg border border-blue-100">
+                          Soal No. {currentQuestionIndex + 1}
+                        </h2>
+                        <button 
+                          onClick={() => setShowGrid(!showGrid)}
+                          className="md:hidden flex items-center text-sm text-blue-600 font-semibold bg-gray-50 px-3 py-2 rounded-lg border border-gray-200"
+                        >
+                          <LayoutGrid className="w-4 h-4 mr-1" />
+                          Daftar Soal
+                        </button>
+                      </div>
+                      
+                      <p className="text-gray-800 text-lg leading-relaxed mb-4 font-medium">
+                        {currentQuestion.questionText}
+                      </p>
+
+                      {currentQuestion.imageNode && (
+                        <div className="mb-8 w-full overflow-x-auto">
+                          {currentQuestion.imageNode}
+                        </div>
+                      )}
+
+                      <div className="space-y-3 mt-4">
+                        {currentQuestion.options.map((option, index) => {
+                          const isSelected = answers[currentQuestion.id] === option.id;
+                          const labels = ['A', 'B', 'C', 'D'];
+                          
+                          return (
+                            <button
+                              key={option.id}
+                              onClick={() => handleSelectOption(currentQuestion.id, option.id)}
+                              className={`w-full text-left p-4 rounded-xl border-2 transition-all flex items-start space-x-4
+                                ${isSelected 
+                                  ? 'border-blue-500 bg-blue-50 text-blue-800 shadow-sm' 
+                                  : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50 text-gray-700'
+                                }`}
+                            >
+                              <span className={`w-8 h-8 flex items-center justify-center rounded-full font-bold flex-shrink-0 transition-colors
+                                ${isSelected ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600'}`}
+                              >
+                                {labels[index]}
+                              </span>
+                              <span className="mt-1 font-medium">{option.text}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="bg-gray-50 p-4 border-t border-gray-200 flex justify-between items-center">
+                      <button
+                        onClick={() => setCurrentQuestionIndex(prev => prev - 1)}
+                        disabled={isFirstQuestion}
+                        className={`flex items-center px-4 py-2 rounded-lg font-bold transition-colors
+                          ${isFirstQuestion ? 'text-gray-300 cursor-not-allowed' : 'text-gray-700 hover:bg-gray-200'}`}
+                      >
+                        <ChevronLeft className="w-5 h-5 mr-1" /> Sebelumnya
+                      </button>
+                      
+                      {!isLastQuestion ? (
+                        <button
+                          onClick={() => setCurrentQuestionIndex(prev => prev + 1)}
+                          className="flex items-center px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold shadow-md transition-colors transform hover:-translate-y-0.5"
+                        >
+                          Selanjutnya <ChevronRight className="w-5 h-5 ml-1" />
+                        </button>
+                      ) : (
+                        <button
+                          onClick={handleConfirmFinish}
+                          disabled={isSubmitting}
+                          className={`flex items-center px-6 py-2 text-white rounded-lg font-bold shadow-md transition-colors transform ${isSubmitting ? 'bg-gray-400 cursor-wait' : unansweredCount > 0 ? 'bg-gray-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700 hover:-translate-y-0.5'}`}
+                        >
+                          {isSubmitting ? 'Menyimpan...' : 'Selesai Ujian'} <CheckCircle className="w-5 h-5 ml-2" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className={`${showGrid ? 'block' : 'hidden'} md:block w-full md:w-72 flex-shrink-0 bg-white rounded-2xl shadow-sm border border-gray-200 p-5 h-fit sticky top-24`}>
+                    <h3 className="font-extrabold text-gray-800 mb-4 flex items-center pb-3 border-b border-gray-100">
+                      <LayoutGrid className="w-5 h-5 mr-2 text-blue-600" /> Navigasi Soal
+                    </h3>
+                    <div className="grid grid-cols-5 gap-2 max-h-60 overflow-y-auto pr-1">
+                      {examData.map((q, idx) => {
+                        const isAnswered = !!answers[q.id];
+                        const isCurrent = idx === currentQuestionIndex;
+                        
+                        return (
+                          <button
+                            key={q.id}
+                            onClick={() => {
+                              setCurrentQuestionIndex(idx);
+                              setShowGrid(false); 
+                            }}
+                            className={`h-10 w-full rounded-lg font-bold text-sm flex items-center justify-center transition-all
+                              ${isCurrent ? 'ring-2 ring-blue-500 ring-offset-2 scale-110 z-10' : ''}
+                              ${isAnswered 
+                                ? 'bg-blue-600 text-white shadow-sm' 
+                                : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                              }`}
+                          >
+                            {idx + 1}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    
+                    <div className="mt-6 pt-4 border-t border-gray-100">
+                      <div className="flex items-center justify-between text-sm mb-2">
+                        <span className="flex items-center text-gray-700 font-medium">
+                          <div className="w-4 h-4 bg-blue-600 rounded-sm mr-2"></div> Dijawab
+                        </span>
+                        <span className="font-bold">{Object.keys(answers).length}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="flex items-center text-gray-700 font-medium">
+                          <div className="w-4 h-4 bg-gray-200 rounded-sm mr-2 border border-gray-300"></div> Belum
+                        </span>
+                        <span className="font-bold text-red-500">{unansweredCount}</span>
+                      </div>
+                    </div>
+
+                    {unansweredCount > 0 ? (
+                      <div className="mt-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-semibold flex items-start space-x-2 animate-pulse">
+                        <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                        <span>Kamu harus menjawab seluruh 40 soal sebelum dapat mengumpulkan ujian.</span>
+                      </div>
+                    ) : (
+                      <div className="mt-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-xl text-xs font-semibold flex items-start space-x-2">
+                        <CheckCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                        <span>Semua soal sudah dijawab. Kamu siap untuk mengumpulkan ujian!</span>
+                      </div>
+                    )}
+
+                    <button
+                      onClick={handleConfirmFinish}
+                      disabled={isSubmitting}
+                      className={`w-full mt-4 font-bold py-3 px-4 rounded-xl transition-all border-2 flex items-center justify-center 
+                        ${isSubmitting 
+                          ? 'bg-gray-100 border-gray-200 text-gray-400 cursor-wait' 
+                          : unansweredCount > 0 
+                            ? 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed' 
+                            : 'bg-green-50 hover:bg-green-100 border-green-200 text-green-800 shadow-sm'
+                        }`}
+                    >
+                      <CheckCircle className="w-5 h-5 mr-2" /> {isSubmitting ? 'Loading...' : 'Kumpulkan Ujian'}
+                    </button>
+                  </div>
+                </main>
+              </div>
+            );
+          }
+
+          return null;
+        }
+
+        // Render Aplikasi
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
